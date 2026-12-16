@@ -1,1 +1,323 @@
-Fichier créé : /data/user/0/com.vscodroid/files/home/an2_11_visu.htmlcat
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AN2-11 — Comparer avant et après (Démo PC)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    h1 { margin: 0 0 14px; font-size: 1.35rem; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+    canvas {
+      width: 100%;
+      height: 500px;
+      display: block;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .status, .hints {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>AN2-11 — Comparer avant et après (Démo PC)</h1>
+
+    <div class="toolbar">
+      <button id="btn-SideBySide" data-mode="SideBySide" class="active">1. Côte à côte</button>
+      <button id="btn-Curtain" data-mode="Curtain">2. Rideau</button>
+      <button id="btn-Histogram" data-mode="Histogram">3. Histogramme</button>
+      <button id="btn-InstantToggle" data-mode="InstantToggle">4. Bascule instantanée</button>
+      <button id="btn-toggle-ba">Espace : Avant / Après</button>
+      <button id="btn-reset">R : Réinitialiser</button>
+    </div>
+
+    <div class="controls">
+      <label>
+        <span>Zoom : <strong id="lbl-zoom">1.00x</strong></span>
+        <input id="rng-zoom" type="range" min="1" max="3" step="0.05" value="1" />
+      </label>
+      <label>
+        <span>Déplacement X : <strong id="lbl-panx">0</strong></span>
+        <input id="rng-panx" type="range" min="-200" max="200" step="1" value="0" />
+      </label>
+      <label>
+        <span>Rideau : <strong id="lbl-curtain">50%</strong></span>
+        <input id="rng-curtain" type="range" min="0" max="100" step="1" value="50" />
+      </label>
+    </div>
+
+    <canvas id="stage" width="1120" height="500"></canvas>
+
+    <div id="status" class="status"></div>
+    <div class="hints">
+      Raccourcis PC : <strong>1</strong> Côte à côte · <strong>2</strong> Rideau · <strong>3</strong> Histogramme · <strong>4</strong> Bascule instantanée · <strong>Espace</strong> Avant/Après · <strong>R</strong> Réinitialiser · Molette pour zoomer.
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      mode: "SideBySide",
+      after: false,
+      zoom: 1.0,
+      panX: 0,
+      curtain: 50
+    };
+
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+
+    const imgBefore = document.createElement("canvas");
+    const imgAfter = document.createElement("canvas");
+    imgBefore.width = imgAfter.width = 560;
+    imgBefore.height = imgAfter.height = 500;
+
+    function buildSampleScenes() {
+      const bCtx = imgBefore.getContext("2d");
+      const aCtx = imgAfter.getContext("2d");
+
+      const bGrad = bCtx.createLinearGradient(0, 0, 560, 500);
+      bGrad.addColorStop(0, "#1e293b");
+      bGrad.addColorStop(1, "#475569");
+      bCtx.fillStyle = bGrad;
+      bCtx.fillRect(0, 0, 560, 500);
+
+      bCtx.fillStyle = "#64748b";
+      bCtx.beginPath();
+      bCtx.ellipse(280, 250, 110, 155, 0, 0, Math.PI * 2);
+      bCtx.fill();
+
+      const aGrad = aCtx.createLinearGradient(0, 0, 560, 500);
+      aGrad.addColorStop(0, "#0f766e");
+      aGrad.addColorStop(0.5, "#eab308");
+      aGrad.addColorStop(1, "#ea580c");
+      aCtx.fillStyle = aGrad;
+      aCtx.fillRect(0, 0, 560, 500);
+
+      aCtx.fillStyle = "#fef08a";
+      aCtx.beginPath();
+      aCtx.ellipse(280, 250, 110, 155, 0, 0, Math.PI * 2);
+      aCtx.fill();
+    }
+
+    function drawTransformed(srcCanvas, x, y, w, h) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      ctx.translate(cx + state.panX, cy);
+      ctx.scale(state.zoom, state.zoom);
+      ctx.drawImage(srcCanvas, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+
+    function drawHistogram(W, H) {
+      const target = state.after ? imgAfter : imgBefore;
+      const tCtx = target.getContext("2d");
+      const data = tCtx.getImageData(0, 0, target.width, target.height).data;
+      const bins = new Array(64).fill(0);
+
+      for (let i = 0; i < data.length; i += 16) {
+        const lum = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) / 255;
+        const idx = Math.min(63, Math.floor(lum * 64));
+        bins[idx]++;
+      }
+      const maxVal = Math.max(...bins, 1);
+      const padX = 60;
+      const padY = 50;
+      const plotW = W - padX * 2;
+      const plotH = H - padY * 2;
+      const barW = plotW / bins.length;
+
+      ctx.strokeStyle = "#475569";
+      ctx.strokeRect(padX, padY, plotW, plotH);
+
+      ctx.fillStyle = state.after ? "#f59e0b" : "#38bdf8";
+      for (let i = 0; i < bins.length; i++) {
+        const bh = (bins[i] / maxVal) * (plotH - 12);
+        ctx.fillRect(padX + i * barW + 1, padY + plotH - bh, Math.max(1, barW - 2), bh);
+      }
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText(`Histogramme — ${state.after ? "APRÈS" : "AVANT"}`, padX, 30);
+    }
+
+    function render() {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      if (state.mode === "SideBySide") {
+        const half = W / 2;
+        drawTransformed(imgBefore, 0, 0, half, H);
+        drawTransformed(imgAfter, half, 0, half, H);
+
+        ctx.strokeStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.moveTo(half, 0);
+        ctx.lineTo(half, H);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+        ctx.fillRect(14, 14, 130, 28);
+        ctx.fillRect(half + 14, 14, 130, 28);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "13px system-ui, sans-serif";
+        ctx.fillText("AVANT (lié)", 24, 33);
+        ctx.fillText("APRÈS (lié)", half + 24, 33);
+      } else if (state.mode === "Curtain") {
+        drawTransformed(imgBefore, 0, 0, W, H);
+        const splitX = (state.curtain / 100) * W;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(splitX, 0, W - splitX, H);
+        ctx.clip();
+        drawTransformed(imgAfter, 0, 0, W, H);
+        ctx.restore();
+
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(splitX, 0);
+        ctx.lineTo(splitX, H);
+        ctx.stroke();
+      } else if (state.mode === "Histogram") {
+        drawHistogram(W, H);
+      } else {
+        drawTransformed(state.after ? imgAfter : imgBefore, 0, 0, W, H);
+      }
+
+      document.querySelectorAll(".toolbar button[data-mode]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+      });
+
+      document.getElementById("lbl-zoom").textContent = `${state.zoom.toFixed(2)}x`;
+      document.getElementById("lbl-panx").textContent = `${state.panX}`;
+      document.getElementById("lbl-curtain").textContent = `${state.curtain}%`;
+      document.getElementById("rng-zoom").value = state.zoom;
+      document.getElementById("rng-panx").value = state.panX;
+      document.getElementById("rng-curtain").value = state.curtain;
+
+      document.getElementById("status").textContent =
+        `Mode: ${state.mode} | Image active: ${state.after ? "APRÈS" : "AVANT"} | Zoom: ${state.zoom.toFixed(2)}x | PanX: ${state.panX} | Rideau: ${state.curtain}%`;
+    }
+
+    function setMode(nextMode) {
+      state.mode = nextMode;
+      render();
+    }
+
+    function toggleBeforeAfter() {
+      state.after = !state.after;
+      render();
+    }
+
+    function resetView() {
+      state.zoom = 1.0;
+      state.panX = 0;
+      state.curtain = 50;
+      state.after = false;
+      render();
+    }
+
+    document.querySelectorAll(".toolbar button[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+    document.getElementById("btn-toggle-ba").addEventListener("click", toggleBeforeAfter);
+    document.getElementById("btn-reset").addEventListener("click", resetView);
+
+    document.getElementById("rng-zoom").addEventListener("input", (e) => {
+      state.zoom = parseFloat(e.target.value);
+      render();
+    });
+    document.getElementById("rng-panx").addEventListener("input", (e) => {
+      state.panX = parseInt(e.target.value, 10);
+      render();
+    });
+    document.getElementById("rng-curtain").addEventListener("input", (e) => {
+      state.curtain = parseInt(e.target.value, 10);
+      render();
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      state.zoom = Math.min(3, Math.max(1, +(state.zoom + delta).toFixed(2)));
+      render();
+    }, { passive: false });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "1") setMode("SideBySide");
+      else if (e.key === "2") setMode("Curtain");
+      else if (e.key === "3") setMode("Histogram");
+      else if (e.key === "4") setMode("InstantToggle");
+      else if (e.code === "Space") {
+        e.preventDefault();
+        toggleBeforeAfter();
+      } else if (e.key === "r" || e.key === "R") {
+        resetView();
+      }
+    });
+
+    buildSampleScenes();
+    render();
+  </script>
+</body>
+</html>
