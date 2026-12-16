@@ -27,6 +27,10 @@ struct SharedViewState {
         zoom = std::clamp(z, 0.1, 16.0);
     }
 
+    void zoomBy(double factor) {
+        setZoom(zoom * factor);
+    }
+
     void moveBy(double dx, double dy) {
         panX += dx;
         panY += dy;
@@ -36,8 +40,16 @@ struct SharedViewState {
         curtainPos = std::clamp(pos, 0.0, 1.0);
     }
 
+    void slideCurtainBy(double delta) {
+        setCurtainPos(curtainPos + delta);
+    }
+
     void toggleInstant() {
         showAfter = !showAfter;
+    }
+
+    void setMode(CompareMode nextMode) {
+        mode = nextMode;
     }
 };
 
@@ -87,6 +99,37 @@ inline LinkedView linkView(const SharedViewState &src, double baseX, double base
 
 inline double curtainSplitX(const SharedViewState &src, double width) {
     return src.curtainPos * width;
+}
+
+struct LiveFrameState {
+    CompareMode mode = CompareMode::SideBySide;
+    bool showingAfter = false;
+    LinkedView leftView{};
+    LinkedView rightView{};
+    LinkedView overlayView{};
+    double splitX = 0.0;
+    std::array<double, 256> histogram{};
+};
+
+inline LiveFrameState evaluateLiveFrame(
+    const SharedViewState &view,
+    const ImageBuffer &beforeImg,
+    const ImageBuffer &afterImg,
+    double viewportWidth,
+    double viewportHeight
+) {
+    (void)viewportHeight;
+    LiveFrameState frame{};
+    frame.mode = view.mode;
+    frame.showingAfter = view.showAfter;
+    frame.leftView = linkView(view, 0.0, 0.0);
+    frame.rightView = linkView(view, viewportWidth * 0.5, 0.0);
+    frame.overlayView = linkView(view, 0.0, 0.0);
+    frame.splitX = curtainSplitX(view, viewportWidth);
+
+    const ImageBuffer &active = view.showAfter ? afterImg : beforeImg;
+    frame.histogram = active.normalizedHistogram();
+    return frame;
 }
 
 } // namespace an2_11
