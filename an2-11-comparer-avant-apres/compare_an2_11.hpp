@@ -60,6 +60,19 @@ struct ImageBuffer {
         }
         return hist;
     }
+
+    std::array<double, 256> normalizedHistogram() const {
+        std::array<double, 256> norm{};
+        const auto raw = luminanceHistogram();
+        const uint32_t maxVal = *std::max_element(raw.begin(), raw.end());
+        if (maxVal == 0) {
+            return norm;
+        }
+        for (size_t i = 0; i < 256; ++i) {
+            norm[i] = static_cast<double>(raw[i]) / static_cast<double>(maxVal);
+        }
+        return norm;
+    }
 };
 
 struct LinkedView {

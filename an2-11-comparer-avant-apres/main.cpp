@@ -13,7 +13,18 @@ NKENTSEU_DEFINE_APP_DATA(([]() {
     return d;
 })());
 
-static void applyModeState(an2_11::SharedViewState &view, double width, double height) {
+static void applyModeState(
+    an2_11::SharedViewState &view,
+    const an2_11::ImageBuffer &beforeImg,
+    const an2_11::ImageBuffer &afterImg,
+    double width,
+    double height
+) {
+    const an2_11::ImageBuffer &currentImg = view.showAfter ? afterImg : beforeImg;
+    auto hist = currentImg.normalizedHistogram();
+    (void)hist;
+    (void)height;
+
     switch (view.mode) {
         case an2_11::CompareMode::SideBySide: {
             auto left = an2_11::linkView(view, 0.0, 0.0);
@@ -27,7 +38,6 @@ static void applyModeState(an2_11::SharedViewState &view, double width, double h
             double splitX = an2_11::curtainSplitX(view, width);
             (void)base;
             (void)splitX;
-            (void)height;
             break;
         }
         case an2_11::CompareMode::Histogram: {
@@ -54,16 +64,9 @@ int nkmain(const NkEntryState &state) {
         return -1;
     }
 
-    // Source unique de zoom, deplacement, rideau et bascule
     an2_11::SharedViewState view;
-
     an2_11::ImageBuffer beforeImg{64, 64, std::vector<uint8_t>(64 * 64 * 4, 80)};
     an2_11::ImageBuffer afterImg{64, 64, std::vector<uint8_t>(64 * 64 * 4, 170)};
-
-    auto histBefore = beforeImg.luminanceHistogram();
-    auto histAfter = afterImg.luminanceHistogram();
-    (void)histBefore;
-    (void)histAfter;
 
     bool running = true;
     auto &events = NkEvents();
@@ -75,7 +78,7 @@ int nkmain(const NkEntryState &state) {
         while (NkEvent *ev = events.PollEvent()) {
             (void)ev;
         }
-        applyModeState(view, static_cast<double>(cfg.width), static_cast<double>(cfg.height));
+        applyModeState(view, beforeImg, afterImg, static_cast<double>(cfg.width), static_cast<double>(cfg.height));
     }
 
     window.Close();
