@@ -13,6 +13,34 @@ NKENTSEU_DEFINE_APP_DATA(([]() {
     return d;
 })());
 
+static void applyModeState(an2_11::SharedViewState &view, double width, double height) {
+    switch (view.mode) {
+        case an2_11::CompareMode::SideBySide: {
+            auto left = an2_11::linkView(view, 0.0, 0.0);
+            auto right = an2_11::linkView(view, width * 0.5, 0.0);
+            (void)left;
+            (void)right;
+            break;
+        }
+        case an2_11::CompareMode::Curtain: {
+            auto base = an2_11::linkView(view, 0.0, 0.0);
+            double splitX = an2_11::curtainSplitX(view, width);
+            (void)base;
+            (void)splitX;
+            (void)height;
+            break;
+        }
+        case an2_11::CompareMode::Histogram: {
+            break;
+        }
+        case an2_11::CompareMode::InstantToggle: {
+            auto active = an2_11::linkView(view, 0.0, 0.0);
+            (void)active;
+            break;
+        }
+    }
+}
+
 int nkmain(const NkEntryState &state) {
     (void)state;
 
@@ -26,7 +54,9 @@ int nkmain(const NkEntryState &state) {
         return -1;
     }
 
+    // Source unique de zoom, deplacement, rideau et bascule
     an2_11::SharedViewState view;
+
     an2_11::ImageBuffer beforeImg{64, 64, std::vector<uint8_t>(64 * 64 * 4, 80)};
     an2_11::ImageBuffer afterImg{64, 64, std::vector<uint8_t>(64 * 64 * 4, 170)};
 
@@ -45,12 +75,7 @@ int nkmain(const NkEntryState &state) {
         while (NkEvent *ev = events.PollEvent()) {
             (void)ev;
         }
-        auto left = an2_11::linkView(view, 0.0, 0.0);
-        auto right = an2_11::linkView(view, cfg.width * 0.5, 0.0);
-        double split = an2_11::curtainSplitX(view, static_cast<double>(cfg.width));
-        (void)left;
-        (void)right;
-        (void)split;
+        applyModeState(view, static_cast<double>(cfg.width), static_cast<double>(cfg.height));
     }
 
     window.Close();
