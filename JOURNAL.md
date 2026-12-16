@@ -7,3 +7,4 @@ Depot : ani-2053
 - Ajout des modes cote a cote, rideau glissant, histogramme de luminosite et bascule instantanee.
 - Structuration du traitement par mode dans `main.cpp` a partir de la source unique `SharedViewState`.
 - Ajout de `normalizedHistogram()` et selection de l'image active selon `showAfter` dans `main.cpp`.
+- Ajout de `an2-11-comparer-avant-apres/reponse.md` résumant le module AN2-11.
