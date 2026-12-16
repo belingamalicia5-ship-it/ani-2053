@@ -18,7 +18,7 @@ int nkmain(const NkEntryState &state) {
 
     NkWindow window;
     NkWindowConfig cfg;
-    cfg.title = "AN2-11 - Comparer avant et apres (NkRef)";
+    cfg.title = "AN2-11 - Comparer avant et apres";
     cfg.width = 1280;
     cfg.height = 720;
 
@@ -26,22 +26,12 @@ int nkmain(const NkEntryState &state) {
         return -1;
     }
 
-    // Source unique d'etat de vue (pas de duplication de camera NkRef)
-    an2_11::SharedViewState viewState;
-    an2_11::ImageBuffer beforeImage;
-    an2_11::ImageBuffer afterImage;
+    an2_11::SharedViewState view;
+    an2_11::ImageBuffer beforeImg{64, 64, std::vector<uint8_t>(64 * 64 * 4, 80)};
+    an2_11::ImageBuffer afterImg{64, 64, std::vector<uint8_t>(64 * 64 * 4, 170)};
 
-    // Exemple d'initialisation de tampons test (64x64 RGBA)
-    beforeImage.width = 64;
-    beforeImage.height = 64;
-    beforeImage.rgba.assign(static_cast<size_t>(64) * 64 * 4, 90);
-
-    afterImage.width = 64;
-    afterImage.height = 64;
-    afterImage.rgba.assign(static_cast<size_t>(64) * 64 * 4, 180);
-
-    auto histBefore = beforeImage.computeLuminanceHistogram();
-    auto histAfter = afterImage.computeLuminanceHistogram();
+    auto histBefore = beforeImg.luminanceHistogram();
+    auto histAfter = afterImg.luminanceHistogram();
     (void)histBefore;
     (void)histAfter;
 
@@ -54,18 +44,13 @@ int nkmain(const NkEntryState &state) {
     while (running && window.IsOpen()) {
         while (NkEvent *ev = events.PollEvent()) {
             (void)ev;
-            // Brancher ici les commandes de vue sur viewState :
-            // - zoom/pan -> viewState.adjustZoom(...), viewState.pan(...)
-            // - rideau -> viewState.curtainRatio
-            // - bascule instantanee -> viewState.toggleBeforeAfter()
-            // - modes -> viewState.mode (SideBySide, Curtain, Histogram, InstantToggle)
         }
-
-        // Transformations liees calculees depuis la source unique viewState
-        auto leftTransform = an2_11::computeLinkedTransform(viewState, 0.0, 0.0);
-        auto rightTransform = an2_11::computeLinkedTransform(viewState, static_cast<double>(cfg.width) * 0.5, 0.0);
-        (void)leftTransform;
-        (void)rightTransform;
+        auto left = an2_11::linkView(view, 0.0, 0.0);
+        auto right = an2_11::linkView(view, cfg.width * 0.5, 0.0);
+        double split = an2_11::curtainSplitX(view, static_cast<double>(cfg.width));
+        (void)left;
+        (void)right;
+        (void)split;
     }
 
     window.Close();

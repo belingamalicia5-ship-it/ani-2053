@@ -15,33 +15,28 @@ enum class CompareMode {
     InstantToggle
 };
 
-// Source unique d'état de vue/zoom (pas de duplication de caméra NkRef)
 struct SharedViewState {
     double zoom = 1.0;
     double panX = 0.0;
     double panY = 0.0;
-    double curtainRatio = 0.5; // [0.0 .. 1.0]
+    double curtainPos = 0.5;
     bool showAfter = false;
     CompareMode mode = CompareMode::SideBySide;
 
-    void adjustZoom(double factor, double minZoom = 0.1, double maxZoom = 16.0) {
-        zoom = std::clamp(zoom * factor, minZoom, maxZoom);
+    void setZoom(double z) {
+        zoom = std::clamp(z, 0.1, 16.0);
     }
 
-    void pan(double dx, double dy) {
+    void moveBy(double dx, double dy) {
         panX += dx;
         panY += dy;
     }
 
-    void resetView() {
-        zoom = 1.0;
-        panX = 0.0;
-        panY = 0.0;
-        curtainRatio = 0.5;
-        showAfter = false;
+    void setCurtainPos(double pos) {
+        curtainPos = std::clamp(pos, 0.0, 1.0);
     }
 
-    void toggleBeforeAfter() {
+    void toggleInstant() {
         showAfter = !showAfter;
     }
 };
@@ -49,21 +44,17 @@ struct SharedViewState {
 struct ImageBuffer {
     int width = 0;
     int height = 0;
-    // Pixels RGBA (4 octets par pixel)
     std::vector<uint8_t> rgba;
 
-    std::array<uint32_t, 256> computeLuminanceHistogram() const {
+    std::array<uint32_t, 256> luminanceHistogram() const {
         std::array<uint32_t, 256> hist{};
         if (width <= 0 || height <= 0 || rgba.size() < static_cast<size_t>(width) * height * 4) {
             return hist;
         }
-        const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
-        for (size_t i = 0; i < pixelCount; ++i) {
-            const size_t idx = i * 4;
-            const double r = static_cast<double>(rgba[idx + 0]);
-            const double g = static_cast<double>(rgba[idx + 1]);
-            const double b = static_cast<double>(rgba[idx + 2]);
-            const double lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const size_t n = static_cast<size_t>(width) * static_cast<size_t>(height);
+        for (size_t i = 0; i < n; ++i) {
+            const size_t p = i * 4;
+            const double lum = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
             const int bin = std::clamp(static_cast<int>(std::lround(lum)), 0, 255);
             hist[static_cast<size_t>(bin)] += 1;
         }
@@ -71,19 +62,18 @@ struct ImageBuffer {
     }
 };
 
-struct ViewTransform {
-    double scale = 1.0;
+struct LinkedView {
+    double zoom = 1.0;
     double offsetX = 0.0;
     double offsetY = 0.0;
 };
 
-// Calcule la même transformation à partir de la source unique SharedViewState
-inline ViewTransform computeLinkedTransform(const SharedViewState &state, double viewportOffsetX, double viewportOffsetY) {
-    return ViewTransform{
-        state.zoom,
-        viewportOffsetX + state.panX,
-        viewportOffsetY + state.panY
-    };
+inline LinkedView linkView(const SharedViewState &src, double baseX, double baseY) {
+    return LinkedView{src.zoom, baseX + src.panX, baseY + src.panY};
+}
+
+inline double curtainSplitX(const SharedViewState &src, double width) {
+    return src.curtainPos * width;
 }
 
 } // namespace an2_11
