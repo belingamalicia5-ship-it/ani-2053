@@ -12,3 +12,4 @@ Depot : ani-2053
 - Ajout de `stepLiveSimulation()` et `printLiveSummary()` dans `an2-11-comparer-avant-apres/main.cpp` pour afficher en direct l'evolution des modes, de la vue liee, du rideau, de la bascule avant/apres et de l'histogramme (`v0.3.0`).
 - Mise a jour de `an2-11-comparer-avant-apres/reponse.md` et validation de la logique en direct (`v0.3.0`) par compilation et execution de test (`TEST_AN2_11_OK`).
 - Structuration de `handleInteractiveEvent()` et `renderLiveFrame()` dans `an2-11-comparer-avant-apres/main.cpp` pour la liaison clavier/souris et `NkCanvas` (`v0.3.0`).
+- Finalisation du guide de branchement `NkCanvas`/`NKEvent`, du scenario de demonstration en live (`v0.3.0`) et de la procedure de publication sur `origin/main` pour le module AN2-11.
